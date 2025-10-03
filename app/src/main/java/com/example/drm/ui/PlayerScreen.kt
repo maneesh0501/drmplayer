@@ -29,7 +29,6 @@ import com.google.android.exoplayer2.trackselection.DefaultTrackSelector
 import com.google.android.exoplayer2.ui.PlayerView
 import com.google.android.exoplayer2.util.MimeTypes
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PlayerScreen(
     manifestUrl: String,
@@ -46,17 +45,14 @@ fun PlayerScreen(
     var infoText by remember { mutableStateOf("Loading...") }
 
     DisposableEffect(lifecycleOwner) {
-        Log.d("DRMPlayer", "Setting up player with manifest: $manifestUrl")
-        Log.d("DRMPlayer", "License URL: $licenseUrl")
 
-        val selectorInstance = DefaultTrackSelector(context) // ✅ no Builder
+        val selectorInstance = DefaultTrackSelector(context)
         val playerInstance = ExoPlayer.Builder(context)
             .setTrackSelector(selectorInstance)
             .build()
 
         // Check if we have a license URL for DRM content
         val mediaItem = if (licenseUrl.isNotEmpty()) {
-            Log.d("DRMPlayer", "Configuring DRM content")
             val drmConfig = MediaItem.DrmConfiguration.Builder(C.WIDEVINE_UUID)
                 .setLicenseUri(licenseUrl)
                 .build()
@@ -67,17 +63,13 @@ fun PlayerScreen(
                 .setMimeType(MimeTypes.APPLICATION_MPD)
                 .build()
         } else {
-            Log.d("DRMPlayer", "Configuring non-DRM content")
-            // Auto-detect content type based on URL extension
             val mediaItemBuilder = MediaItem.Builder().setUri(manifestUrl)
 
             when {
                 manifestUrl.endsWith(".mpd", ignoreCase = true) -> {
-                    Log.d("DRMPlayer", "Detected MPD manifest")
                     mediaItemBuilder.setMimeType(MimeTypes.APPLICATION_MPD)
                 }
                 manifestUrl.endsWith(".mp4", ignoreCase = true) -> {
-                    Log.d("DRMPlayer", "Detected MP4 file")
                     // No need to set MIME type for MP4, ExoPlayer can auto-detect
                 }
                 else -> {
@@ -88,7 +80,6 @@ fun PlayerScreen(
             mediaItemBuilder.build()
         }
 
-        Log.d("DRMPlayer", "Setting media item and preparing player")
         playerInstance.setMediaItem(mediaItem)
         playerInstance.prepare()
         playerInstance.playWhenReady = true
@@ -99,22 +90,17 @@ fun PlayerScreen(
 
         val listener = object : Player.Listener {
             override fun onPlaybackStateChanged(playbackState: Int) {
-                Log.d("DRMPlayer", "Playback state changed: $playbackState")
                 when (playbackState) {
                     Player.STATE_IDLE -> {
-                        Log.d("DRMPlayer", "Player state: IDLE")
                         infoText = "Player idle"
                     }
                     Player.STATE_BUFFERING -> {
-                        Log.d("DRMPlayer", "Player state: BUFFERING")
                         infoText = "Buffering..."
                     }
                     Player.STATE_READY -> {
-                        Log.d("DRMPlayer", "Player state: READY")
                         // Player is ready, we can access track information
                         val mappedTrackInfo = selectorInstance.currentMappedTrackInfo
                         if (mappedTrackInfo != null) {
-                            Log.d("DRMPlayer", "MappedTrackInfo available, renderer count: ${mappedTrackInfo.rendererCount}")
                             // Build video options from track selector
                             videoOptions = buildVideoOptionsFromTrackSelector(selectorInstance)
                             infoText = if (videoOptions.isNotEmpty()) {
@@ -127,14 +113,12 @@ fun PlayerScreen(
                         }
                     }
                     Player.STATE_ENDED -> {
-                        Log.d("DRMPlayer", "Player state: ENDED")
                         infoText = "Playback ended"
                     }
                 }
             }
 
             override fun onPlayerError(error: PlaybackException) {
-                Log.e("DRMPlayer", "Playback error: ${error.errorCode} - ${error.message}", error)
                 when (error.errorCode) {
                     PlaybackException.ERROR_CODE_DRM_DEVICE_REVOKED -> {
                         infoText = "DRM Error: Device revoked"
@@ -161,7 +145,6 @@ fun PlayerScreen(
             }
 
             override fun onIsLoadingChanged(isLoading: Boolean) {
-                Log.d("DRMPlayer", "Loading changed: $isLoading")
                 if (isLoading) {
                     infoText = "Loading content..."
                 }
@@ -227,7 +210,6 @@ fun PlayerScreen(
                             val selector = trackSelector
                             if (selector != null && exoPlayer != null) {
                                 try {
-                                    // For ExoPlayer 2.19.1, we need to use setSelectionOverride with TrackGroupArray
                                     val trackGroupArray = TrackGroupArray(option.trackGroup)
                                     val selectionOverride = DefaultTrackSelector.SelectionOverride(0, option.trackIndexInGroup)
 
@@ -239,16 +221,13 @@ fun PlayerScreen(
                                         )
                                         .build()
                                     selector.setParameters(parameters)
-                                    Log.d("DRMPlayer", "Successfully selected resolution: ${option.label}")
 
                                     // Update UI to show selection was successful
                                     infoText = "Selected: ${option.label}"
                                 } catch (e: Exception) {
-                                    Log.e("DRMPlayer", "Error selecting track: ${e.message}", e)
                                     infoText = "Error selecting resolution: ${e.message}"
                                 }
                             } else {
-                                Log.e("DRMPlayer", "Player or selector is null")
                                 infoText = "Error: Player not ready"
                             }
                         },

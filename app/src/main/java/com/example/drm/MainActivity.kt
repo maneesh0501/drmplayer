@@ -24,16 +24,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.example.drm.model.TaskMode
 import com.example.drm.ui.MetadataScreen
 import com.example.drm.ui.PlayerScreen
 import com.example.drm.ui.theme.DRMTheme
+import com.example.drm.utils.extractVideoId
 import com.google.android.exoplayer2.ExoPlayer
 import com.google.android.exoplayer2.trackselection.DefaultTrackSelector
 
 class MainActivity : ComponentActivity() {
-    // Switch to MPD manifest with multiple resolutions for proper testing
-//    private val manifestUrl = "https://storage.googleapis.com/wvmedia/clear/vp9/tears/tears.mpd"
-//    private val licenseUrl = "" // Empty for non-DRM content
 
     // Alternative MPD URLs to try:
     // private val manifestUrl = "https://dash.akamaized.net/dash264/TestCases/2c/qualcomm/1/MultiResMPEG2.mpd"
@@ -52,7 +51,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             MaterialTheme {
                 Surface {
-                    var showPlayer by remember { mutableStateOf(true) }
+                    var taskMode by remember { mutableStateOf(TaskMode.PLAYBACK) }
                     Column(modifier = Modifier.fillMaxSize().padding(16.dp),
                         horizontalAlignment = Alignment.CenterHorizontally) {
                         Row(
@@ -60,27 +59,39 @@ class MainActivity : ComponentActivity() {
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
-                            Text("Show Player")
+                            Text(
+                                text = "Task 1 (Playback)",
+                                modifier = Modifier.weight(1f),
+                                textAlign = androidx.compose.ui.text.style.TextAlign.Start
+                            )
                             Switch(
-                                checked = showPlayer,
-                                onCheckedChange = { showPlayer = it }
+                                checked = taskMode == TaskMode.METADATA,
+                                onCheckedChange = { checked -> taskMode = if (checked) TaskMode.METADATA else TaskMode.PLAYBACK },
+                                modifier = Modifier.padding(horizontal = 16.dp)
+                            )
+                            Text(
+                                text = "Task 2 (Metadata)",
+                                modifier = Modifier.weight(1f),
+                                textAlign = androidx.compose.ui.text.style.TextAlign.End
                             )
                         }
 
                         Spacer(modifier = Modifier.height(16.dp))
 
-                        if (showPlayer) {
-                            PlayerScreen (
-                                manifestUrl = manifestUrl,
-                                licenseUrl = licenseUrl,
-                                onPlayerReady = { exo, selector ->
-                                    player = exo
-                                    trackSelector = selector
-                                },
-                                getPlayer = { player }
-                            )
-                        } else {
-                            MetadataScreen(manifestUrl = manifestUrl)
+                        when (taskMode) {
+                            TaskMode.PLAYBACK -> {
+                                PlayerScreen(
+                                    manifestUrl = manifestUrl,
+                                    licenseUrl = licenseUrl,
+                                    onPlayerReady = { exo, selector ->
+                                        player = exo
+                                        trackSelector = selector
+                                    },
+                                    getPlayer = { player }
+                                )
+                            }
+                            TaskMode.METADATA ->
+                                extractVideoId("https://www.youtube.com/watch?v=WpBn9w-Js_c")?.let { MetadataScreen(videoId = it) }
                         }
                     }
                 }
@@ -90,7 +101,6 @@ class MainActivity : ComponentActivity() {
 
     override fun onStop() {
         super.onStop()
-//        player?.pause()
         player?.release()
         player = null
     }

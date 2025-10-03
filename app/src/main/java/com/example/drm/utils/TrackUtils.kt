@@ -1,24 +1,14 @@
 package com.example.drm.utils
 
-import android.util.Log
 import com.example.drm.model.VideoTrackOption
-import com.google.android.exoplayer2.ExoPlayer
 import com.google.android.exoplayer2.C
 import com.google.android.exoplayer2.Format
-import com.google.android.exoplayer2.source.TrackGroup
-import com.google.android.exoplayer2.source.TrackGroupArray
 import com.google.android.exoplayer2.trackselection.DefaultTrackSelector
-import com.google.android.exoplayer2.trackselection.MappingTrackSelector
 
-/**
- * Build video options by scanning MappingTrackSelector.MappedTrackInfo.
- * Returns list of VideoTrackOption with rendererIndex, TrackGroup and track index in that group.
- */
 fun buildVideoOptionsFromTrackSelector(trackSelector: DefaultTrackSelector): List<VideoTrackOption> {
     val options = mutableListOf<VideoTrackOption>()
     val mappedTrackInfo = trackSelector.currentMappedTrackInfo ?: return options
 
-    // Iterate through all renderers to find video renderers
     for (rendererIndex in 0 until mappedTrackInfo.rendererCount) {
         val rendererType = mappedTrackInfo.getRendererType(rendererIndex)
         if (rendererType != C.TRACK_TYPE_VIDEO) continue
@@ -44,19 +34,14 @@ fun buildVideoOptionsFromTrackSelector(trackSelector: DefaultTrackSelector): Lis
         }
     }
 
-    Log.d("DRMPlayer", "Found ${options.size} video track options")
     return options
 }
 
-/**
- * Returns TrackGroupArray for the rendererIndex using player's current mappedTrackInfo if available.
- * This is needed to call DefaultTrackSelector.setSelectionOverride(...)
- */
-fun trackGroupArrayForRenderer(trackSelector: DefaultTrackSelector, rendererIndex: Int): TrackGroupArray {
-    val mappedTrackInfo = trackSelector.currentMappedTrackInfo
-    return if (mappedTrackInfo != null && rendererIndex < mappedTrackInfo.rendererCount) {
-        mappedTrackInfo.getTrackGroups(rendererIndex)
-    } else {
-        TrackGroupArray.EMPTY
+fun extractVideoId(url: String): String? {
+    val uri = android.net.Uri.parse(url)
+    return when {
+        uri.host?.contains("youtu.be") == true -> uri.lastPathSegment
+        uri.host?.contains("youtube.com") == true -> uri.getQueryParameter("v")
+        else -> null
     }
 }
